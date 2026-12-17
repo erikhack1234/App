@@ -1,0 +1,26 @@
+name: APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if [ -f compartilhar-tela.zip ]; then
+            unzip -o compartilhar-tela.zip -x '.github/*'
+            rm compartilhar-tela.zip
+            git config user.name bot
+            git config user.email bot@users.noreply.github.com
+            git add -A
+            git commit -m app
+            git push
+          fi
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: {name: apk, path: app/build/outputs/apk/debug/app-debug.apk}
