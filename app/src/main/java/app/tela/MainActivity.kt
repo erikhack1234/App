@@ -13,9 +13,9 @@ class MainActivity : Activity() {
   private lateinit var status: TextView
   override fun onCreate(b: Bundle?) {
     super.onCreate(b)
-    val url = EditText(this).apply { hint = "wss://seu-servidor.onrender.com" }
+    val url = EditText(this).apply { hint = "seu-app.onrender.com" }
     status = TextView(this).apply { textSize = 22f }
-    val start = Button(this).apply { text = "Gerar código"; setOnClickListener { connect(url.text.toString().trim()) } }
+    val start = Button(this).apply { text = "Gerar código"; setOnClickListener { connect(url.text.toString()) } }
     val stop = Button(this).apply { text = "Parar compartilhamento"; setOnClickListener { end() } }
     setContentView(LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL; setPadding(48, 160, 48, 48)
@@ -28,23 +28,24 @@ class MainActivity : Activity() {
     stopService(Intent(this, CaptureService::class.java))
     status.text = "Parado"
   }
-  private fun connect(url: String) {
-    if (!url.startsWith("wss://")) { status.text = "Use um endereço wss://"; return }
+  private fun connect(typed: String) {
+    val host = typed.replace(" ", "").substringAfter("://").substringBefore("/").lowercase()
+    if (!host.contains(".")) { status.text = "Digite o endereço do Render"; return }
     end()
     status.text = "Conectando…"
-    Link.socket = OkHttpClient().newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
-      override fun onOpen(ws: WebSocket, r: Response) { ws.send("""{"t":"host"}""") }
-      override fun onMessage(ws: WebSocket, text: String) {
+    Link.socket = OkHttpClient().newWebSocket(Request.Builder().url("wss://$host").build(), object : WebSocketListener() {
+      override fun onOpen(webSocket: WebSocket, response: Response) { webSocket.send("""{"t":"host"}""") }
+      override fun onMessage(webSocket: WebSocket, text: String) {
         val m = JSONObject(text)
         runOnUiThread {
-          if (ws !== Link.socket) return@runOnUiThread
+          if (webSocket !== Link.socket) return@runOnUiThread
           if (m.getString("t") == "code") status.text = "Código: " + m.getString("code")
           if (m.getString("t") == "request") ask(m.getString("name"))
         }
       }
-      override fun onClosing(ws: WebSocket, c: Int, r: String) { ws.close(1000, null); lost(ws) }
-      override fun onFailure(ws: WebSocket, t: Throwable, r: Response?) { lost(ws) }
-      private fun lost(ws: WebSocket) = runOnUiThread { if (ws === Link.socket) end() }
+      override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(1000, null); lost(webSocket, "Sessão encerrada") }
+      override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { lost(webSocket, "Falhou: " + t.message) }
+      private fun lost(ws: WebSocket, why: String) = runOnUiThread { if (ws === Link.socket) { end(); status.text = why } }
     })
   }
   private fun ask(name: String) {
