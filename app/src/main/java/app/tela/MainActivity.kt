@@ -60,6 +60,7 @@ class MainActivity : Activity() {
   override fun onActivityResult(req: Int, result: Int, data: Intent?) {
     if (req != 1) return
     if (result != RESULT_OK || data == null || Link.socket == null) { end(); return }
+    Link.socket?.send("""{"t":"allow"}""")
     startForegroundService(Intent(this, CaptureService::class.java).putExtra("code", result).putExtra("data", data))
     status.text = "Compartilhando sua tela"
   }
