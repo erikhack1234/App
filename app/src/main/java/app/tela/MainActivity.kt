@@ -15,7 +15,7 @@ class MainActivity : Activity() {
     super.onCreate(b)
     val url = EditText(this).apply { hint = "seu-app.onrender.com" }
     status = TextView(this).apply { textSize = 22f }
-    val start = Button(this).apply { text = "Gerar código"; setOnClickListener { connect(url.text.toString()) } }
+    val start = Button(this).apply { text = "Gerar código v2"; setOnClickListener { connect(url.text.toString()) } }
     val stop = Button(this).apply { text = "Parar compartilhamento"; setOnClickListener { end() } }
     setContentView(LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL; setPadding(48, 160, 48, 48)
